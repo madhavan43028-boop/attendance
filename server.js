@@ -5,10 +5,12 @@ dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
-const connectDB = require("./backend/config/db");
+const connectDB = require("./config/db");
 
 // Import Root Routes
-const apiRoutes = require("./backend/routes/api");
+const attendanceRoutes = require("./routes/attendanceRoutes");
+const advanceRoutes = require("./routes/advanceRoutes");
+const apiRoutes = require("./routes/apiRoutes");
 
 const app = express();
 
@@ -29,7 +31,10 @@ app.use('/api', (req, res, next) => {
 });
 
 // Main App API Routes
-app.use("/api", apiRoutes); // Handles all API endpoints including attendance, advances, etc.
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/advances", advanceRoutes);
+app.use("/api/projects", require("./routes/projectRoutes")); // Added project management
+app.use("/api", apiRoutes); // Handles /api/data and /api/wages for persistence on refresh
 
 // Database Connection then Server Start
 connectDB().then(() => {
