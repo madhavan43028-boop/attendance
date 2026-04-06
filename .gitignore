@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.log
+debug_out.txt
+diag_out.log
+server.log

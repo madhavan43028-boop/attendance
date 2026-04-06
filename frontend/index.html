@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1"/>
+  <title>Sree Meenakshi Developers | Attendance Dashboard</title>
+  <meta name="description" content="Clean and modern SaaS dashboard for Sree Meenakshi Developers site attendance monitoring."/>
+  <link rel="stylesheet" href="style.css"/>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ── NAVBAR ── -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-brand">
+      <a href="#" class="nav-logo" onclick="showPage('dashboard')">
+        <div class="logo">
+          <img src="logo.jpeg" alt="Sree Meenakshi Developers Logo">
+          <span style="font-weight: 800; font-size: 1.2rem; color: var(--text-main); letter-spacing: -0.5px;">SREE MEENAKSHI DEVELOPERS</span>
+        </div>
+      </a>
+    </div>
+    
+    <div class="nav-links" id="navLinks">
+      <button class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard'); toggleMenu(false)">Dashboard</button>
+      <button class="nav-item" id="nav-mark" onclick="showPage('mark'); toggleMenu(false)">Mark Attendance</button>
+      <button class="nav-item" id="nav-advances" onclick="showPage('advances'); toggleMenu(false)">Cash Advances</button>
+      <button class="nav-item" id="nav-monthly" onclick="showPage('monthly'); toggleMenu(false)">Reports</button>
+    </div>
+
+    <button class="hamburger-menu" id="hamburgerBtn" onclick="toggleMenu()">
+      <i data-lucide="menu"></i>
+    </button>
+  </nav>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main class="main-container">
+
+    <!-- ════════ DASHBOARD ════════ -->
+    <div class="page active" id="page-dashboard">
+      <div style="margin-bottom: 24px;">
+        <img src="logo.jpeg" alt="Sree Meenakshi Developers Logo" style="height: 60px; width: auto; object-fit: contain;">
+      </div>
+      <div class="page-header" style="margin-bottom:32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <h1 class="section-title" style="font-size:1.75rem; font-weight:800; color:var(--text-main);">Site Overview</h1>
+        <div class="dash-nav" style="display:flex; align-items:center; gap:8px;">
+          <div class="week-nav-group" style="display:flex; align-items:center; background:var(--white); padding:4px; border-radius:12px; border:1px solid var(--border); box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+            <button class="btn-icon" onclick="changeDashWeek(-1)" style="background:transparent; border:none; padding:8px; border-radius:8px; cursor:pointer;" title="Previous Week"><i data-lucide="chevron-left" style="width:18px;"></i></button>
+            <button class="btn-text" onclick="resetDashWeek()" style="background:transparent; border:none; padding:8px 12px; font-weight:700; font-size:0.85rem; cursor:pointer; color:var(--primary);">TODAY</button>
+            <button class="btn-icon" onclick="changeDashWeek(1)" style="background:transparent; border:none; padding:8px; border-radius:8px; cursor:pointer;" title="Next Week"><i data-lucide="chevron-right" style="width:18px;"></i></button>
+          </div>
+          <div class="today-badge" style="background:var(--white); padding:10px 20px; border-radius:100px; border:1px solid var(--border); font-size:0.9rem; font-weight:600; display:flex; align-items:center; gap:8px; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+            <i data-lucide="calendar" style="width:18px; color:var(--primary)"></i> 
+            <span id="todayLabel">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Payout Section -->
+      <div class="pay-hero" style="background:linear-gradient(135deg, var(--primary) 0%, #6366f1 100%); border-radius:16px; padding:40px; color:var(--white); margin-bottom:32px; box-shadow:0 10px 25px -5px rgba(79, 70, 229, 0.4); position:relative; overflow:hidden;">
+        <div class="pay-hero-label" style="font-size:0.875rem; text-transform:uppercase; letter-spacing:1px; opacity:0.8; margin-bottom:8px; font-weight:600;">Current Week Attendance Viewer</div>
+        <div class="pay-hero-amount" id="dashGross" style="display:none; font-size:3.5rem; font-weight:800; margin-bottom:12px;">₹0</div>
+        <div class="pay-hero-net" id="dashNet" style="display:none; font-size:1.125rem; font-weight:500; opacity:0.95;">After advances: ₹0</div>
+        <div class="pay-hero-range" id="dashRange" style="font-size:0.875rem; opacity:0.8; margin-top:8px;">—</div>
+        
+        <div class="pay-hero-sat" id="dashSatMsg" style="display:none; margin-top:24px; background:rgba(255,255,255,0.2); backdrop-filter:blur(8px); padding:8px 16px; border-radius:100px; display:inline-flex; align-items:center; gap:8px; font-weight:600; border:1px solid rgba(255,255,255,0.3);">
+          <i data-lucide="party-popper"></i> Pay Day is today!
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="action-row" style="display:flex; gap:16px; margin-bottom:40px; flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="exportExcel()"><i data-lucide="file-spreadsheet"></i> Export Excel</button>
+        <button class="btn btn-blue" onclick="exportPDF()"><i data-lucide="printer"></i> Print PDF</button>
+        <button class="btn btn-wa" onclick="shareWhatsApp()"><i data-lucide="message-square"></i> WhatsApp</button>
+      </div>
+
+      <!-- Statistical Grid -->
+      <div class="stats-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:24px; margin-bottom:40px;">
+        <div class="stat-box" style="background:var(--white); padding:24px; border-radius:12px; border:1px solid var(--border); box-shadow:var(--shadow); display:flex; align-items:center; gap:20px;">
+          <div class="stat-icon" style="background:#ecfdf5; color:#10b981; width:54px; height:54px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;"><i data-lucide="user-check"></i></div>
+          <div class="stat-info">
+            <span class="stat-val" id="statPresent" style="font-size:1.75rem; font-weight:800;">0</span>
+            <span class="stat-lbl" style="font-size:0.875rem; color:var(--text-muted); font-weight:500;">Full Shifts</span>
+          </div>
+        </div>
+        <div class="stat-box" style="background:var(--white); padding:24px; border-radius:12px; border:1px solid var(--border); box-shadow:var(--shadow); display:flex; align-items:center; gap:20px;">
+          <div class="stat-icon" style="background:#fffbeb; color:#f59e0b; width:54px; height:54px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;"><i data-lucide="clock"></i></div>
+          <div class="stat-info">
+            <span class="stat-val" id="statHalf" style="font-size:1.75rem; font-weight:800;">0</span>
+            <span class="stat-lbl" style="font-size:0.875rem; color:var(--text-muted); font-weight:500;">Half Shifts</span>
+          </div>
+        </div>
+        <div class="stat-box" style="background:var(--white); padding:24px; border-radius:12px; border:1px solid var(--border); box-shadow:var(--shadow); display:flex; align-items:center; gap:20px;">
+          <div class="stat-icon" style="background:#eff6ff; color:#3b82f6; width:54px; height:54px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;"><i data-lucide="zap"></i></div>
+          <div class="stat-info">
+            <span class="stat-val" id="statOT" style="font-size:1.75rem; font-weight:800;">0</span>
+            <span class="stat-lbl" style="font-size:0.875rem; color:var(--text-muted); font-weight:500;">OT Hours</span>
+          </div>
+        </div>
+        <div class="stat-box" style="background:var(--white); padding:24px; border-radius:12px; border:1px solid var(--border); box-shadow:var(--shadow); display:flex; align-items:center; gap:20px;">
+          <div class="stat-icon" style="background:#f5f3ff; color:#8b5cf6; width:54px; height:54px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;"><i data-lucide="trending-up"></i></div>
+          <div class="stat-info">
+            <span class="stat-val" id="statPeak" style="font-size:1.75rem; font-weight:800;">—</span>
+            <span class="stat-lbl" style="font-size:0.875rem; color:var(--text-muted); font-weight:500;">Peak Workforce</span>
+          </div>
+        </div>
+        <div class="stat-box" style="background:var(--white); padding:24px; border-radius:12px; border:1px solid var(--border); box-shadow:var(--shadow); display:flex; align-items:center; gap:20px;">
+          <div class="stat-icon" style="background:#fef3c7; color:#f59e0b; width:54px; height:54px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;"><i data-lucide="users"></i></div>
+          <div class="stat-info">
+            <span class="stat-val" id="statLabor" style="font-size:1.75rem; font-weight:800;">0</span>
+            <span class="stat-lbl" style="font-size:0.875rem; color:var(--text-muted); font-weight:500;">Weekly Labor Count</span>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-label" style="margin:40px 0 20px; font-size:1.25rem; font-weight:700; display:flex; align-items:center; gap:10px;">
+        <i data-lucide="calendar-check" style="color:var(--primary)"></i> Activity - This Week
+      </h2>
+      <div class="scroll-container" id="weekGrid" style="display:flex; gap:20px; overflow-x:auto; padding-bottom:20px; margin-bottom:40px;"></div>
+
+      <h2 class="section-label" style="margin:20px 0 20px; font-size:1.25rem; font-weight:700; display:flex; align-items:center; gap:10px;">
+        <i data-lucide="hammer" style="color:var(--primary)"></i> Cost Allocation per Trade
+      </h2>
+      <div class="scroll-container" id="tradeGrid" style="display:flex; gap:20px; overflow-x:auto; padding-bottom:20px; margin-bottom:40px;"></div>
+    </div>
+    <!-- ════════ BRANDING OR REMOVED PAGES  ════════ -->
+
+    <!-- ════════ MARK ATTENDANCE ════════ -->
+    <div class="page" id="page-mark">
+      <div class="page-header" style="margin-bottom:32px;">
+        <h1 class="section-title" style="font-size:1.75rem; font-weight:800;">Attendance Records</h1>
+      </div>
+
+      <div class="date-selector" style="display:flex; flex-wrap: wrap; gap: 16px; margin-bottom:32px;">
+        <div class="week-nav-group" style="display:flex; align-items:center; background:var(--white); padding:4px; border-radius:12px; border:1px solid var(--border); box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+          <button class="btn-icon" id="prevDay" style="background:transparent; border:none; padding:8px; border-radius:8px; cursor:pointer;"><i data-lucide="chevron-left" style="width:18px;"></i></button>
+          <button class="btn-text" id="todayDay" onclick="setDate(new Date())" style="background:transparent; border:none; padding:8px 12px; font-weight:700; font-size:0.85rem; cursor:pointer; color:var(--primary);">TODAY</button>
+          <button class="btn-icon" id="nextDay" style="background:transparent; border:none; padding:8px; border-radius:8px; cursor:pointer;"><i data-lucide="chevron-right" style="width:18px;"></i></button>
+        </div>
+        
+        <div class="dash-week-pill" style="background:var(--white); padding:8px 16px; border-radius:12px; font-weight:700; color:var(--text-main); border:1px solid var(--border); display:flex; align-items:center; gap:8px;">
+          <i data-lucide="calendar" style="width:18px; color:var(--primary);"></i>
+          <input type="date" id="datePicker" class="date-input" style="border:none; font-family:inherit; font-size:1rem; font-weight:700; color:var(--text-main); background:transparent; outline:none;"/>
+          <div id="dayPill" class="day-pill" style="display:none !important;"></div>
+        </div>
+      </div>
+
+      <!-- ── LIVE STATS TILES ── -->
+      <div id="markStatsTiles" class="mark-stats-grid" style="display:none; margin-bottom:28px;">
+        <div class="mst-tile mst-blue">
+          <div class="mst-icon"><i data-lucide="users"></i></div>
+          <div class="mst-body">
+            <div class="mst-val" id="tileOnSite">0</div>
+            <div class="mst-lbl">Total On Site</div>
+          </div>
+        </div>
+        <div class="mst-tile mst-green">
+          <div class="mst-icon"><i data-lucide="sun"></i></div>
+          <div class="mst-body">
+            <div class="mst-val" id="tileFullShift">0</div>
+            <div class="mst-lbl">Full Shifts</div>
+          </div>
+        </div>
+        <div class="mst-tile mst-amber">
+          <div class="mst-icon"><i data-lucide="cloud-sun"></i></div>
+          <div class="mst-body">
+            <div class="mst-val" id="tileHalfShift">0</div>
+            <div class="mst-lbl">Half Shifts</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sundayNotice" class="empty-state" style="display:none; color:var(--primary); background:#eff6ff; border:2px dashed var(--primary); padding:48px 24px; text-align:center; border-radius:16px;">
+        <i data-lucide="calendar-off" style="width:72px; height:72px; margin-bottom:16px; opacity:0.8;"></i>
+        <h2 style="font-size:1.5rem; font-weight:800;">Site Regular Holiday</h2>
+        <p style="opacity:0.8;">Attendance tracking is suspended for Sundays.</p>
+      </div>
+
+      <div id="tradeContainer"></div>
+
+      <div class="card" id="dailySummary" style="display:none; border-color:var(--secondary); background:#f0fdf4; padding:32px; border-width:2px;">
+      </div>
+
+      <!-- People Overview Card -->
+      <div style="margin-top:60px;">
+        <h2 class="section-label" style="margin-bottom:20px; font-size:1.25rem; font-weight:700; display:flex; align-items:center; gap:10px;">
+          <i data-lucide="users" style="color:var(--primary)"></i> Team Overview
+        </h2>
+        <div class="card" style="padding:24px;">
+          <div id="peopleOverview"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ ADVANCES ════════ -->
+    <div class="page" id="page-advances">
+      <div class="page-header" style="margin-bottom:32px;">
+        <h1 class="section-title" style="font-size:1.75rem; font-weight:800;">Worker Advances</h1>
+      </div>
+
+      <div class="card" style="padding:40px; margin-bottom:48px;">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:32px;">
+          <div style="background:var(--primary); color:white; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(79,70,229,0.3);">
+            <i data-lucide="plus" style="width:24px;"></i>
+          </div>
+          <h2 style="font-size:1.5rem; font-weight:800;">Log Advance Payment</h2>
+        </div>
+        
+        <div class="form-row-2" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:24px; margin-bottom:24px;">
+          <div class="form-group">
+            <label class="form-label" style="font-weight:700; color:var(--text-main); margin-bottom:8px; display:block;">Trade Category</label>
+            <select class="form-select" id="advTrade" style="width:100%; height:52px; border:1.5px solid var(--border); border-radius:12px; padding:0 20px; font-weight:500; appearance:none; background:white;"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-weight:700; color:var(--text-main); margin-bottom:8px; display:block;">Worker Name/Note</label>
+            <input class="form-input" id="advWorkerName" placeholder="e.g. Ramesh Site A" style="width:100%; height:52px; border:1.5px solid var(--border); border-radius:12px; padding:0 20px; font-weight:500;"/>
+          </div>
+        </div>
+        <div class="form-row-2" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:24px; margin-bottom:32px;">
+          <div class="form-group">
+            <label class="form-label" style="font-weight:700; color:var(--text-main); margin-bottom:8px; display:block;">Transaction Date</label>
+            <input class="form-input" type="date" id="advDate" style="width:100%; height:52px; border:1.5px solid var(--border); border-radius:12px; padding:0 20px; font-weight:500;"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-weight:700; color:var(--text-main); margin-bottom:8px; display:block;">Advance Amount (₹)</label>
+            <input class="form-input" type="number" id="advAmount" placeholder="0" min="1" step="50" inputmode="numeric" style="width:100%; height:52px; border:1.5px solid var(--border); border-radius:12px; padding:0 20px; font-weight:700; color:var(--primary);"/>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="addAdvance()" id="btnAddAdvance" style="height:60px; font-size:1.1rem; box-shadow:0 8px 20px -5px rgba(79,70,229,0.4); border-radius:14px; width:100%;">
+          <i data-lucide="plus-circle"></i> Commit Transaction
+        </button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+        <h2 style="font-size:1.5rem; font-weight:800;">Debit History</h2>
+        <div style="display:flex; align-items:center; gap:12px; background:white; padding:8px 16px; border-radius:100px; border:1px solid var(--border); box-shadow:var(--shadow);">
+          <i data-lucide="filter" style="width:16px; color:var(--text-muted)"></i>
+          <select class="form-select" id="advFilterPeriod" onchange="applyAdvanceFilters()" style="border:none; background:none; font-weight:700; color:var(--text-main); cursor:pointer;">
+            <option value="all">Full History</option>
+            <option value="week" selected>Current Week</option>
+            <option value="month">This Month</option>
+            <option value="custom">Date Range</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" id="customDateRange" style="display:none; padding:24px; margin-bottom:24px; text-align:center; border-style:dashed;">
+        <div style="display:inline-flex; align-items:center; gap:16px; background:var(--background); padding:10px 20px; border-radius:12px;">
+          <input type="date" class="form-input" id="advFilterFrom" onchange="applyAdvanceFilters()" style="border:none; background:transparent; font-weight:600; font-family:inherit;"/>
+          <i data-lucide="arrow-right" style="width:16px; color:var(--text-muted)"></i>
+          <input type="date" class="form-input" id="advFilterTo" onchange="applyAdvanceFilters()" style="border:none; background:transparent; font-weight:600; font-family:inherit;"/>
+        </div>
+      </div>
+
+      <div style="position:relative; margin-bottom:32px;">
+        <input class="form-input" style="padding-left:52px; width:100%; height:56px; border:1.5px solid var(--border); border-radius:14px; box-shadow:var(--shadow);" type="text" id="advFilterWorker" placeholder="Filter by worker name or site note..." oninput="applyAdvanceFilters()"/>
+        <i data-lucide="search" style="position:absolute; left:20px; top:50%; transform:translateY(-50%); width:22px; color:var(--text-muted);"></i>
+      </div>
+
+      <div id="advWorkerSummary" style="margin-bottom:40px;"></div>
+
+      <div id="advList"></div>
+    </div>
+
+    <!-- ════════ REPORTS ════════ -->
+    <div class="page" id="page-monthly">
+      <div class="page-header" style="justify-content:center; margin-bottom:48px;">
+        <div style="display:flex; align-items:center; gap:32px; background:white; padding:12px 32px; border-radius:100px; border:1px solid var(--border); box-shadow:var(--shadow);">
+          <button class="btn-icon" onclick="changeMonth(-1)" style="border:none; background:var(--background); width:40px; height:40px; border-radius:50%; cursor:pointer;"><i data-lucide="chevron-left"></i></button>
+          <span id="monthLabel" style="font-size:1.5rem; font-weight:800; color:var(--primary); min-width:200px; text-align:center;">—</span>
+          <button class="btn-icon" onclick="changeMonth(1)" style="border:none; background:var(--background); width:40px; height:40px; border-radius:50%; cursor:pointer;"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+
+      <div class="action-row" style="justify-content:center; gap:16px; margin-bottom:48px;">
+        <button class="btn btn-green" onclick="exportMonthExcel()" style="padding:14px 32px;"><i data-lucide="file-down"></i> Master Monthly Log</button>
+        <button class="btn btn-wa" onclick="shareMonthWhatsApp()" style="padding:14px 32px;"><i data-lucide="send"></i> Dispatch WhatsApp Report</button>
+      </div>
+
+      <div id="monthWeeks"></div>
+
+      <!-- Comprehensive Analytics Dashboard -->
+      <div style="margin-top:64px;">
+        <h2 style="font-size:1.75rem; font-weight:800; margin-bottom:12px; text-align:center;">Analytics Dashboard</h2>
+        <p style="color:var(--text-muted); margin-bottom:32px; text-align:center;">Comprehensive analysis of workforce performance and financial metrics.</p>
+        
+        <!-- Key Performance Indicators -->
+        <div class="card" style="max-width:1200px; margin:0 auto; padding:32px; margin-bottom:32px;">
+          <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:24px; display:flex; align-items:center; gap:8px;">
+            <i data-lucide="trending-up" style="color:var(--primary);"></i>
+            Key Performance Indicators
+          </h3>
+          <div id="kpiCards" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px;">
+            <!-- KPI cards will be populated here -->
+          </div>
+        </div>
+
+        <!-- Financial Analysis -->
+        <div class="card" style="max-width:1200px; margin:0 auto; padding:32px; margin-bottom:32px;">
+          <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:24px; display:flex; align-items:center; gap:8px;">
+            <i data-lucide="dollar-sign" style="color:var(--secondary);"></i>
+            Financial Analysis
+          </h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
+            <div>
+              <div class="chart-container" style="height:300px; padding:20px;">
+                <canvas id="costBreakdownChart"></canvas>
+              </div>
+              <h4 style="font-weight:600; margin-top:16px; margin-bottom:8px;">Cost Breakdown by Trade</h4>
+            </div>
+            <div>
+              <div class="chart-container" style="height:300px; padding:20px;">
+                <canvas id="weeklyTrendChart"></canvas>
+              </div>
+              <h4 style="font-weight:600; margin-top:16px; margin-bottom:8px;">Weekly Cost Trend</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- Productivity Metrics -->
+        <div class="card" style="max-width:1200px; margin:0 auto; padding:32px; margin-bottom:32px;">
+          <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:24px; display:flex; align-items:center; gap:8px;">
+            <i data-lucide="users" style="color:#f59e0b;"></i>
+            Productivity Metrics
+          </h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
+            <div>
+              <div class="chart-container" style="height:300px; padding:20px;">
+                <canvas id="productivityChart"></canvas>
+              </div>
+              <h4 style="font-weight:600; margin-top:16px; margin-bottom:8px;">Labor Distribution</h4>
+            </div>
+            <div>
+              <div class="chart-container" style="height:300px; padding:20px;">
+                <canvas id="efficiencyChart"></canvas>
+              </div>
+              <h4 style="font-weight:600; margin-top:16px; margin-bottom:8px;">Work Efficiency Analysis</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparative Analysis -->
+        <div class="card" style="max-width:1200px; margin:0 auto; padding:32px; margin-bottom:32px;">
+          <h3 style="font-size:1.25rem; font-weight:700; margin-bottom:24px; display:flex; align-items:center; gap:8px;">
+            <i data-lucide="bar-chart-3" style="color:#8b5cf6;"></i>
+            Comparative Analysis
+          </h3>
+          <div id="comparativeMetrics" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:24px;">
+            <!-- Comparative metrics will be populated here -->
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:64px; text-align:center;">
+        <h2 style="font-size:1.75rem; font-weight:800; margin-bottom:12px;">Labor Count Analysis</h2>
+        <p style="color:var(--text-muted); margin-bottom:32px;">Distribution of workforce across all trades.</p>
+        
+        <!-- Labor Count Analysis Chart -->
+        <div class="card" style="max-width:850px; margin:0 auto; padding:40px;">
+          <div class="chart-container" style="padding: 20px;">
+            <canvas id="laborPieChart"></canvas>
+          </div>
+          <div id="monthTradeTotals" style="margin-top:24px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── MODAL ── -->
+  <div class="modal-overlay" id="editModal" style="display:none;" onclick="closeEditModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header" style="padding:32px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.25rem;">
+          <i data-lucide="pencil" style="color:var(--primary)"></i> 
+          Modify Entry
+        </h3>
+        <button style="border:none; background:none; cursor:pointer; opacity:0.6;" onclick="closeEditModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:32px;">
+        <input type="hidden" id="editAdvId"/>
+        <div class="form-group" style="margin-bottom:24px;">
+          <label class="form-label">Trade Designation</label>
+          <select class="form-select" id="editAdvTrade"></select>
+        </div>
+        <div class="form-group" style="margin-bottom:24px;">
+          <label class="form-label">Worker / Team Name</label>
+          <input class="form-input" id="editAdvWorkerName" style="padding:12px 20px;"/>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input class="form-input" type="date" id="editAdvDate"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Revision Amount (₹)</label>
+            <input class="form-input" type="number" id="editAdvAmount"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:24px 32px; border-top:1px solid var(--border); border-radius:0 0 20px 20px;">
+        <button class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditAdvance()" style="padding:12px 32px;">Save Changes</button>
+      </div>
+    </div>
+  </div>
+  <!-- ── PROJECT MODAL ── -->
+  <div class="modal-overlay" id="projectModal" style="display:none;" onclick="closeProjectModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header" style="padding:32px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.25rem;">
+          <i data-lucide="plus-circle" style="color:var(--primary)"></i> 
+          New Site Project
+        </h3>
+        <button style="border:none; background:none; cursor:pointer; opacity:0.6;" onclick="closeProjectModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:32px;">
+        <div class="form-group" style="margin-bottom:24px;">
+          <label class="form-label">Project Name (Plot Name)</label>
+          <input class="form-input" id="projName" placeholder="e.g. Plot 201" style="padding:12px 20px;"/>
+        </div>
+        <div class="form-row-2" style="margin-bottom:24px;">
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-select" id="projType">
+              <option value="Residential">Residential</option>
+              <option value="Commercial">Commercial</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Area (sqft)</label>
+            <input class="form-input" type="number" id="projArea" placeholder="0"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input class="form-input" type="date" id="projStartDate"/>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:24px 32px; border-top:1px solid var(--border); border-radius:0 0 20px 20px;">
+        <button class="btn btn-secondary" onclick="closeProjectModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewProject()" style="padding:12px 32px;">Create Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PROJECT COST MODAL ── -->
+  <div class="modal-overlay" id="costModal" style="display:none;" onclick="closeCostModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header" style="padding:32px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="costModalTitle" style="display:flex; align-items:center; gap:12px; font-weight:800; font-size:1.25rem;">Edit Costs</h3>
+        <button style="border:none; background:none; cursor:pointer; opacity:0.6;" onclick="closeCostModal()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:32px;">
+        <input type="hidden" id="costProjId"/>
+        <div class="form-row-2" style="margin-bottom:24px;">
+          <div class="form-group">
+            <label class="form-label">Civil Cost (₹)</label>
+            <input class="form-input" type="number" id="costCivil"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Electrical Cost (₹)</label>
+            <input class="form-input" type="number" id="costElectrical"/>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Plumbing Cost (₹)</label>
+            <input class="form-input" type="number" id="costPlumbing"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Painting Cost (₹)</label>
+            <input class="form-input" type="number" id="costPainting"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="padding:24px 32px; border-top:1px solid var(--border); border-radius:0 0 20px 20px;">
+        <button class="btn btn-secondary" onclick="closeCostModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProjectCosts()" style="padding:12px 32px;">Update Costs</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="script.js?v=3"></script>
+  <script>
+    // Responsive Navbar Logic
+    function toggleMenu(show) {
+      const nav = document.getElementById('navLinks');
+      const btn = document.getElementById('hamburgerBtn');
+      if (typeof show === 'boolean') {
+        show ? nav.classList.add('show') : nav.classList.remove('show');
+        btn.querySelector('i').setAttribute('data-lucide', show ? 'x' : 'menu');
+      } else {
+        const isShow = nav.classList.toggle('show');
+        btn.querySelector('i').setAttribute('data-lucide', isShow ? 'x' : 'menu');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

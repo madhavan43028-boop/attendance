@@ -1,0 +1,60 @@
+{
+  "attendance": [
+    {
+      "workerType": "mason",
+      "workerLabel": "Mason",
+      "date": "2026-03-31",
+      "fullDay": 3,
+      "halfDay": 0,
+      "otHours": 0,
+      "perDayWage": 100,
+      "otRate": 75,
+      "totalAmount": 300,
+      "proofImage": null,
+      "projectId": "default-project",
+      "_id": "1774976572151"
+    },
+    {
+      "workerType": "mason",
+      "workerLabel": "Mason",
+      "date": "2026-03-31",
+      "fullDay": 2,
+      "halfDay": 0,
+      "otHours": 0,
+      "perDayWage": 100,
+      "otRate": 75,
+      "totalAmount": 200,
+      "proofImage": null,
+      "projectId": "default-project",
+      "_id": "1774976574357"
+    }
+  ],
+  "advances": [
+    {
+      "id": "1774976728021",
+      "trade": "mason",
+      "workerName": "ram",
+      "date": "2026-03-31",
+      "amount": 20,
+      "_id": "1774976728045"
+    },
+    {
+      "id": "1774977060160",
+      "trade": "mason",
+      "workerName": "ram",
+      "date": "2026-03-31",
+      "amount": 300,
+      "_id": "1774977060214"
+    },
+    {
+      "id": "1775014341397",
+      "trade": "mason",
+      "workerName": "RAM",
+      "date": "2026-04-01",
+      "amount": 200,
+      "_id": "1775014341458"
+    }
+  ],
+  "projects": [],
+  "wages": {}
+}
