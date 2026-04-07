@@ -6,7 +6,7 @@ exports.createAttendance = async (req, res) => {
   try {
     console.log('Create attendance request:', req.body);
     
-    const { workerType, workerLabel, date, fullDay, halfDay, perDayWage, proofImage, description, projectId } = req.body;
+    const { workerType, workerLabel, date, fullDay, halfDay, otHours, perDayWage, otRate, proofImage, description, projectId } = req.body;
 
     // Validation
     if (!workerType || !date) {
@@ -16,11 +16,11 @@ exports.createAttendance = async (req, res) => {
       });
     }
 
-    // Logic: If all values are 0, we don't need a record.
-    if (!fullDay && !halfDay) {
+    // Logic: If all values are 0 or empty, we don't need a record.
+    if (!fullDay && !halfDay && !otHours && !description && !proofImage) {
       return res.status(200).json({ 
         success: true,
-        message: "No attendance to record (zeros).",
+        message: "No attendance or data to record.",
         data: null
       });
     }
@@ -30,13 +30,16 @@ exports.createAttendance = async (req, res) => {
     const fw = perDayWage || 0;
     const fd = fullDay || 0;
     const hd = halfDay || 0;
+    const oth = otHours || 0;
+    const otr = otRate || 0;
     // Explicitly calculate totalAmount (pre-save hook is bypassed by findByIdAndUpdate)
-    const computedTotal = fd * fw + (hd * fw / 2);
+    const computedTotal = fd * fw + (hd * fw / 2) + (oth * otr);
 
-    // Check if record already exists for this workerType + date (project-agnostic)
+    // Check if record already exists for this workerType + date on this project
     const existingRecord = await Attendance.findOne({ 
       workerType, 
-      date
+      date,
+      projectId: finalProjectId
     });
 
     let attendance;
@@ -48,11 +51,13 @@ exports.createAttendance = async (req, res) => {
           workerLabel: workerLabel || workerType,
           fullDay: fd, 
           halfDay: hd, 
+          otHours: oth,
           perDayWage: fw, 
+          otRate: otr,
           totalAmount: computedTotal,
           projectId: finalProjectId,
-          proofImage: proofImage !== undefined ? proofImage : existingRecord.proofImage,
-          description: description !== undefined ? description : existingRecord.description,
+          proofImage: proofImage !== undefined ? proofImage : (existingRecord.proofImage || null),
+          description: description !== undefined ? description : (existingRecord.description || ''),
           updatedAt: new Date()
         },
         { new: true, runValidators: true }
@@ -65,7 +70,9 @@ exports.createAttendance = async (req, res) => {
         date,
         fullDay: fd,
         halfDay: hd,
+        otHours: oth,
         perDayWage: fw,
+        otRate: otr,
         totalAmount: computedTotal,
         projectId: finalProjectId,
         proofImage: proofImage || null,

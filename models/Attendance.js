@@ -7,7 +7,9 @@ const attendanceSchema = new mongoose.Schema({
   date: { type: String, required: true },
   fullDay: { type: Number, default: 0 },
   halfDay: { type: Number, default: 0 },
+  otHours: { type: Number, default: 0 },
   perDayWage: { type: Number, default: 0 },
+  otRate: { type: Number, default: 0 },
   totalAmount: { type: Number, default: 0 },
   proofImage: { type: String, default: null },
   description: { type: String, default: '' },
@@ -22,7 +24,8 @@ attendanceSchema.index({ workerType: 1, date: 1, projectId: 1 }, { unique: true 
 attendanceSchema.pre("save", function () {
   this.totalAmount =
     this.fullDay * this.perDayWage +
-    (this.halfDay * this.perDayWage) / 2;
+    (this.halfDay * this.perDayWage) / 2 +
+    this.otHours * this.otRate;
 });
 
 module.exports = mongoose.model("Attendance", attendanceSchema);
